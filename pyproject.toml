@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "onscreencaption"
+version = "0.1.0"
+description = "On-screen captions for Windows 11 system audio, accelerated by the Snapdragon NPU"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.1",
+]
+
+# onnxruntime is installed separately - see requirements.txt for why a marker
+# cannot pick the right wheel here.
+[project.optional-dependencies]
+# onnx is needed to freeze the encoder's dynamic batch dimension; without
+# static shapes QNN refuses the graph and everything falls back to CPU.
+npu = ["onnxruntime-qnn>=1.20", "onnx>=1.16"]
+cpu = ["onnxruntime>=1.20"]
+
+[project.scripts]
+onscreencaption = "onscreencaption.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-dir]
+"" = "src"

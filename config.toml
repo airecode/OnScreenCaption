@@ -1,0 +1,122 @@
+# On Screen Caption configuration. Every value here matches the built-in default, so you can
+# delete anything you are not changing. CLI flags override this file.
+
+# Recognition runs on the Snapdragon NPU (see [npu] below).
+backend = "npu"
+
+[audio]
+# Substring of the output device to capture. Empty follows the default speaker.
+device = ""
+# Hint only: WASAPI shared mode dictates the real rate and onscreencaption resamples from
+# whatever the endpoint reports (192 kHz on some machines).
+capture_rate = 48000
+block_frames = 4800
+
+[vad]
+# Raise open_ratio if music or game audio keeps opening segments; lower it if
+# quiet dialogue gets missed. The detector is relative to the running noise
+# floor, so it adapts to loudness on its own.
+open_ratio = 3.5
+close_ratio = 1.8
+silence_ms = 420
+preroll_ms = 320
+max_segment_s = 18.0
+# How often the on-screen line is refreshed while someone is still talking.
+partial_interval_s = 0.9
+
+[npu]
+# auto - use the NPU when QNN is present, fall back to CPU when it is not.
+device = "auto"
+backend = "QnnHtp.dll"
+performance_mode = "burst"
+graph_opt = "3"
+fp16 = true
+context_cache = true
+# The decoder's sequence length grows every token, which HTP compiles badly.
+# Leaving it on the CPU is faster end to end; flip this to measure for yourself.
+decoder_on_npu = false
+
+[whisper]
+# ---- MODEL ------------------------------------------------------------------
+# Switch models by pointing model_dir at a different folder under models/.
+# Download one first:  python tools/fetch_models.py whisper --model <name>
+# or use the GUI (gui.ps1), which lists them and downloads on demand.
+#
+#   base             multilingual, fast, weak on Chinese      ~290 MB
+#   small            multilingual, good accuracy, real-time   ~930 MB
+#   large-v3-turbo   multilingual, most accurate, heaviest    ~3.2 GB
+#
+# Per-run override without editing this file:  run.ps1 --model large-v3-turbo
+model_dir = "models/whisper-small-ONNX"
+
+# ---- SPOKEN LANGUAGE --------------------------------------------------------
+# The language being heard, as an ISO 639-1 code: en, zh, ja, ko, es, fr, de, ru
+# "" auto-detects per utterance. Pinning is usually better once you know what
+# you are watching -- detection can flip mid-stream on short utterances.
+#
+# Currently pinned to Mandarin.
+language = "ja"
+
+# The output language of a translation is ALWAYS English: Whisper has only two
+# task tokens and its translate task was trained X->English. `language` above
+# selects what is SPOKEN, never what is produced. Translating into any other
+# language would need a second model (see 'What happened to Gemma 4' in the
+# README).
+#
+# transcribe - one line, in the spoken language.
+# translate  - one line, in English, whatever is spoken.
+# both       - two lines: the transcript, with its English translation
+#              underneath. Whisper decodes twice over one encoder pass, so
+#              the second line costs a fraction of a second and no second
+#              model. English is the only translation target Whisper has.
+#              Keep overlay.max_lines at 4 or more so both rows fit.
+task = "both"
+
+# With task = "both", translate the in-progress line as well, not just finished
+# sentences. One extra decode over an encoder pass already done (~0.1-0.2s).
+# Turn off to save a little power; the translation row then only fills at the
+# end of each utterance.
+translate_partials = true
+
+encoder_file = "encoder_model.onnx"
+decoder_file = "decoder_model_merged.onnx"
+max_new_tokens = 180
+
+[overlay]
+font_family = "Segoe UI Semibold"
+# Caption size in points. Also settable per-run with --font-size N, or live
+# while captions are on screen with the font_bigger / font_smaller hotkeys.
+font_size = 30
+# Height of the caption band, in rows. The band is a FIXED size and never
+# moves: text fills it from the top, and when a new caption will not fit, the
+# oldest whole caption is dropped and the rest move up, leaving the bottom
+# rows clear for what is coming. A transcript and its translation always move
+# together, so with task = "both" each caption costs 2 rows -- 4 here means
+# two captions visible at a time.
+max_lines = 2
+width_frac = 0.8
+bottom_margin = 110
+anchor = "bottom"
+text_color = "#FFFFFF"
+partial_color = "#B9C0C8"
+# Translation line, when a translation backend is enabled in code.
+translation_color = "#8FD0FF"
+translation_scale = 0.85
+# The background is transparent, so this outline is what keeps text readable
+# over arbitrary video. Raise the width on especially busy content.
+outline_color = "#000000"
+outline_width = 3
+opacity = 1.0
+linger_s = 8.0
+# Transparent background: only the glyphs and their outline are drawn.
+# Set true for a solid band behind the text instead (or pass --band).
+background_band = false
+band_color = "#000000"
+
+[hotkeys]
+toggle_listen = "ctrl+alt+c"
+toggle_visible = "ctrl+alt+h"
+quit = "ctrl+alt+q"
+# Resize captions without restarting. Set to "" to unbind.
+font_bigger = "ctrl+alt+="
+font_smaller = "ctrl+alt+-"

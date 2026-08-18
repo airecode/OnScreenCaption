@@ -1,0 +1,31 @@
+# On Screen Caption base dependencies. There is exactly one.
+
+numpy>=2.1
+
+# Audio capture is hand-written against WASAPI through ctypes (see
+# src/onscreencaption/wasapi.py), so there is no audio library here. That is not
+# minimalism for its own sake: the obvious candidate, `soundcard`, is not
+# memory-safe on Snapdragon X hardware -- roughly one run in four dies with an
+# access violation inside its device enumeration, even when only opening a
+# recorder. ctypes against the OS API is both more reliable and one less wheel
+# to find for Windows-on-ARM.
+#
+# The GUI is Tk from the standard library and all HTTP goes through urllib.
+
+# ONNX Runtime is NOT listed here, because which package you need cannot be
+# expressed as an environment marker. `platform_machine` reports "ARM64" even
+# for an x64 interpreter running under emulation, so a marker would happily
+# select the ARM64-only wheel for a process that can never load it.
+#
+# The discriminator that actually works is sysconfig.get_platform():
+#
+#   win-arm64  ->  pip install onnxruntime-qnn     (Hexagon NPU + CPU)
+#   win-amd64  ->  pip install onnxruntime         (CPU only, no NPU)
+#
+# setup.ps1 makes that choice for you.
+#
+# onnxruntime-qnn 2.x is a PLUGIN, not a replacement: it depends on
+# onnxruntime, installs its provider into a separate onnxruntime_qnn/
+# directory, and registers nothing on import. Both packages belong in the
+# venv, and On Screen Caption calls register_execution_provider_library() at startup --
+# without that, get_available_providers() never lists QNN at all.
